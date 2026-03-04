@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>港股IPO锚定投资收益分析报告</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <style>
+    :root {
+      --primary: #1a56db;
+      --primary-light: #3b82f6;
+      --primary-dark: #1e3a8a;
+      --accent: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --neutral: #6b7280;
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 4px 24px rgba(30,58,138,0.08);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ===== HEADER ===== */
+    .header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1a56db 50%, #3b82f6 100%);
+      color: white;
+      padding: 48px 40px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+    .header::before {
+      content: '';
+      position: absolute;
+      top: -60px; right: -60px;
+      width: 300px; height: 300px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 50%;
+    }
+    .header::after {
+      content: '';
+      position: absolute;
+      bottom: -80px; left: 30%;
+      width: 200px; height: 200px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 50%;
+    }
+    .header-inner { max-width: 1280px; margin: 0 auto; position: relative; z-index: 1; }
+    .header-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+    }
+    .header-badge span { width: 6px; height: 6px; background: #4ade80; border-radius: 50%; display: inline-block; }
+    .header h1 {
+      font-size: 2.4rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 10px;
+    }
+    .header p {
+      font-size: 1rem;
+      opacity: 0.85;
+      max-width: 600px;
+      line-height: 1.6;
+    }
+    .header-meta {
+      display: flex; gap: 24px; margin-top: 24px; flex-wrap: wrap;
+    }
+    .header-meta-item {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 13px;
+    }
+    .header-meta-item strong { font-size: 18px; font-weight: 700; }
+
+    /* ===== LAYOUT ===== */
+    .container { max-width: 1280px; margin: 0 auto; padding: 32px 24px; }
+    .section { margin-bottom: 40px; }
+    .section-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 20px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-title::before {
+      content: '';
+      display: block;
+      width: 4px; height: 20px;
+      background: linear-gradient(180deg, var(--primary), var(--primary-light));
+      border-radius: 2px;
+    }
+
+    /* ===== KPI CARDS ===== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 24px 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 8px 32px rgba(30,58,138,0.14); }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .kpi-value.positive { color: var(--success); }
+    .kpi-value.negative { color: var(--danger); }
+    .kpi-value.primary { color: var(--primary); }
+    .kpi-value.accent { color: var(--accent); }
+    .kpi-sub { font-size: 12px; color: var(--text-muted); }
+
+    /* ===== CHART CARDS ===== */
+    .chart-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .chart-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) {
+      .chart-grid-2, .chart-grid-3 { grid-template-columns: 1fr; }
+    }
+    .chart-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .chart-card.wide { grid-column: span 2; }
+    @media (max-width: 900px) { .chart-card.wide { grid-column: span 1; } }
+    .chart-card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .chart-card-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+    .chart-container { position: relative; }
+
+    /* ===== STRATEGY COMPARISON ===== */
+    .strategy-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 900px) { .strategy-grid { grid-template-columns: repeat(2, 1fr); } }
+    .strategy-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      text-align: center;
+      transition: transform 0.2s;
+    }
+    .strategy-card:hover { transform: translateY(-3px); }
+    .strategy-card.highlight {
+      background: linear-gradient(135deg, #1e3a8a, #1a56db);
+      color: white;
+      border-color: transparent;
+    }
+    .strategy-name { font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+    .strategy-mean { font-size: 2rem; font-weight: 800; color: var(--success); margin-bottom: 4px; }
+    .strategy-card.highlight .strategy-mean { color: #4ade80; }
+    .strategy-median { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+    .strategy-card.highlight .strategy-median { color: rgba(255,255,255,0.7); }
+    .strategy-pos-rate {
+      display: inline-block;
+      background: rgba(16,185,129,0.1);
+      color: var(--success);
+      border-radius: 20px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .strategy-card.highlight .strategy-pos-rate {
+      background: rgba(74,222,128,0.2);
+      color: #4ade80;
+    }
+
+    /* ===== TABLE ===== */
+    .table-wrapper { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    thead th {
+      background: #f8fafc;
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    thead th:hover { background: #f1f5f9; color: var(--primary); }
+    thead th.sorted-asc::after { content: ' ↑'; color: var(--primary); }
+    thead th.sorted-desc::after { content: ' ↓'; color: var(--primary); }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+    tbody tr:hover { background: #f8faff; }
+    tbody td { padding: 10px 14px; white-space: nowrap; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-success { background: rgba(16,185,129,0.1); color: var(--success); }
+    .badge-danger { background: rgba(239,68,68,0.1); color: var(--danger); }
+    .badge-neutral { background: rgba(107,114,128,0.1); color: var(--neutral); }
+    .ret-positive { color: var(--success); font-weight: 600; }
+    .ret-negative { color: var(--danger); font-weight: 600; }
+    .ret-zero { color: var(--neutral); font-weight: 600; }
+
+    /* ===== TABS ===== */
+    .tabs { display: flex; gap: 4px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 8px 18px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: white;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: all 0.2s;
+    }
+    .tab-btn:hover { border-color: var(--primary-light); color: var(--primary); }
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* ===== SEARCH ===== */
+    .search-bar {
+      display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center;
+    }
+    .search-input {
+      flex: 1; min-width: 200px;
+      padding: 9px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-input:focus { border-color: var(--primary-light); }
+    .filter-select {
+      padding: 9px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+      background: white;
+      cursor: pointer;
+    }
+    .filter-select:focus { border-color: var(--primary-light); }
+    .data-count { font-size: 12px; color: var(--text-muted); }
+
+    /* ===== INSIGHT CARDS ===== */
+    .insight-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .insight-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border-left: 4px solid var(--primary);
+    }
+    .insight-card.success { border-left-color: var(--success); }
+    .insight-card.warning { border-left-color: var(--warning); }
+    .insight-card.danger { border-left-color: var(--danger); }
+    .insight-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+    .insight-text { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+    /* ===== FOOTER ===== */
+    .footer {
+      text-align: center;
+      padding: 32px 24px;
+      color: var(--text-muted);
+      font-size: 12px;
+      border-top: 1px solid var(--border);
+      margin-top: 40px;
+    }
+
+    /* ===== PROGRESS BAR ===== */
+    .progress-bar-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .progress-label { font-size: 12px; color: var(--text); min-width: 80px; }
+    .progress-bar { flex: 1; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+    .progress-value { font-size: 12px; font-weight: 600; min-width: 50px; text-align: right; }
+
+    /* ===== PAGINATION ===== */
+    .pagination { display: flex; gap: 6px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+    .page-btn {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: white;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+    .page-btn:hover { border-color: var(--primary-light); color: var(--primary); }
+    .page-btn.active { background: var(--primary); border-color: var(--primary); color: white; }
+    .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ===== TOOLTIP ===== */
+    .tooltip-container { position: relative; display: inline-block; }
+    .tooltip-text {
+      visibility: hidden;
+      background: #1e293b;
+      color: white;
+      text-align: center;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 11px;
+      position: absolute;
+      z-index: 100;
+      bottom: 125%;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .tooltip-container:hover .tooltip-text { visibility: visible; opacity: 1; }
+
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-inner">
+    <div class="header-badge"><span></span> 研究报告 · 数据来源：同花顺iFinD</div>
+    <h1>港股IPO锚定投资收益分析</h1>
+    <p>基于近一年（2025年3月至2026年2月）港股131只新股首日市场表现，深度解析锚定投资者的潜在收益分布、行业差异及退出策略对比。</p>
+    <div class="header-meta">
+      <div class="header-meta-item">📅 <div><div style="font-size:11px;opacity:0.7">统计区间</div><strong>2025-03 ~ 2026-02</strong></div></div>
+      <div class="header-meta-item">📊 <div><div style="font-size:11px;opacity:0.7">样本数量</div><strong>131 只IPO</strong></div></div>
+      <div class="header-meta-item">📈 <div><div style="font-size:11px;opacity:0.7">平均首日收益</div><strong>+39.54%</strong></div></div>
+      <div class="header-meta-item">✅ <div><div style="font-size:11px;opacity:0.7">正收益比例</div><strong>72.5%</strong></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- KPI OVERVIEW -->
+  <div class="section">
+    <div class="section-title">核心指标总览</div>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">平均首日收盘收益</div>
+        <div class="kpi-value positive">+39.54%</div>
+        <div class="kpi-sub">中位数 +15.48%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">正收益比例</div>
+        <div class="kpi-value primary">72.5%</div>
+        <div class="kpi-sub">约3/4的IPO首日上涨</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">负收益比例</div>
+        <div class="kpi-value negative">21.4%</div>
+        <div class="kpi-sub">持平占 5.3%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">最高单只收益</div>
+        <div class="kpi-value accent">+363.75%</div>
+        <div class="kpi-sub">诺比侃 (2025-12-23)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">最大单只亏损</div>
+        <div class="kpi-value negative">-49.46%</div>
+        <div class="kpi-sub">明基医院 (2025-12-22)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">平均最高价收益</div>
+        <div class="kpi-value positive">+61.72%</div>
+        <div class="kpi-sub">最优卖出时机</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div class="section">
+    <div class="section-title">核心发现</div>
+    <div class="insight-grid">
+      <div class="insight-card success">
+        <div class="insight-title">🎯 整体收益表现亮眼</div>
+        <div class="insight-text">近一年港股IPO首日平均收盘收益达 <strong>+39.54%</strong>，中位数 +15.48%，约 <strong>72.5%</strong> 的新股首日实现正收益，显示锚定投资整体处于有利区间。</div>
+      </div>
+      <div class="insight-card warning">
+        <div class="insight-title">📅 2025年Q3-Q4为收益高峰</div>
+        <div class="insight-text">2025年8-10月平均首日收益超过 <strong>69%~116%</strong>，正收益比例均超过80%，是近一年港股IPO市场最为活跃、收益最丰厚的阶段。</div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-title">🏭 数码科技与生物医药领跑</div>
+        <div class="insight-text">数码解决方案服务（17只，均值+75.2%）和生物技术（14只，均值+61.0%）是IPO数量最多、收益最高的两大行业，科技与医疗主题持续受到市场追捧。</div>
+      </div>
+      <div class="insight-card danger">
+        <div class="insight-title">⚠️ 尾部风险不可忽视</div>
+        <div class="insight-text">约 <strong>21.4%</strong> 的IPO首日出现亏损，其中11只跌幅超过20%，最大亏损达 -49.46%。生物技术、医疗服务等行业中存在较高波动个股，需审慎甄别。</div>
+      </div>
+      <div class="insight-card success">
+        <div class="insight-title">💰 中高价位IPO胜率更高</div>
+        <div class="insight-text">发行价50-100港元区间的IPO正收益比例高达 <strong>83.3%</strong>，平均收益 +60.19%，表现优于低价股；高价股（>100港元）正收益比例亦达 78.9%。</div>
+      </div>
+      <div class="insight-card warning">
+        <div class="insight-title">🔄 退出策略影响显著</div>
+        <div class="insight-text">最高价卖出策略平均收益 <strong>+61.72%</strong>，远高于收盘卖出的 +39.54%；但开盘即卖出的正收益比例（68.7%）低于收盘卖出（72.5%），说明持有至收盘更有利。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STRATEGY COMPARISON -->
+  <div class="section">
+    <div class="section-title">退出策略收益对比</div>
+    <div class="strategy-grid">
+      <div class="strategy-card">
+        <div class="strategy-name">开盘即卖出</div>
+        <div class="strategy-mean">+45.82%</div>
+        <div class="strategy-median">中位数 +16.84%</div>
+        <div class="strategy-pos-rate">正收益率 68.7%</div>
+      </div>
+      <div class="strategy-card">
+        <div class="strategy-name">均价卖出</div>
+        <div class="strategy-mean">+42.28%</div>
+        <div class="strategy-median">中位数 +21.45%</div>
+        <div class="strategy-pos-rate">正收益率 72.5%</div>
+      </div>
+      <div class="strategy-card">
+        <div class="strategy-name">收盘卖出</div>
+        <div class="strategy-mean">+39.54%</div>
+        <div class="strategy-median">中位数 +15.48%</div>
+        <div class="strategy-pos-rate">正收益率 72.5%</div>
+      </div>
+      <div class="strategy-card highlight">
+        <div class="strategy-name">最高价卖出</div>
+        <div class="strategy-mean">+61.72%</div>
+        <div class="strategy-median">中位数 +35.30%</div>
+        <div class="strategy-pos-rate">正收益率 81.7%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 1 -->
+  <div class="section">
+    <div class="section-title">收益分布与月度趋势</div>
+    <div class="chart-grid-2">
+      <div class="chart-card">
+        <div class="chart-card-title">首日收盘收益区间分布</div>
+        <div class="chart-card-sub">131只IPO按首日收盘涨跌幅分组统计</div>
+        <div class="chart-container" style="height:280px">
+          <canvas id="distChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">月度平均收益趋势</div>
+        <div class="chart-card-sub">各月IPO首日平均收盘收益及正收益比例</div>
+        <div class="chart-container" style="height:280px">
+          <canvas id="monthlyChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 2 -->
+  <div class="section">
+    <div class="section-title">策略与行业分析</div>
+    <div class="chart-grid-2">
+      <div class="chart-card">
+        <div class="chart-card-title">退出策略收益对比</div>
+        <div class="chart-card-sub">四种退出策略的平均收益与正收益率</div>
+        <div class="chart-container" style="height:280px">
+          <canvas id="strategyChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">月度IPO数量与正收益比例</div>
+        <div class="chart-card-sub">每月新股数量及首日正收益比例变化</div>
+        <div class="chart-container" style="height:280px">
+          <canvas id="monthlyCountChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 3 -->
+  <div class="section">
+    <div class="section-title">行业与发行价分析</div>
+    <div class="chart-grid-2">
+      <div class="chart-card">
+        <div class="chart-card-title">主要行业平均收益对比（Top 15）</div>
+        <div class="chart-card-sub">按IPO数量排名前15行业的首日平均收益</div>
+        <div class="chart-container" style="height:340px">
+          <canvas id="industryChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">发行价区间收益分析</div>
+        <div class="chart-card-sub">不同发行价区间的平均收益与正收益率</div>
+        <div class="chart-container" style="height:340px">
+          <canvas id="priceChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEMICONDUCTOR SPECIAL SECTION -->
+  <div class="section">
+    <div class="section-title">半导体行业专项分析</div>
+    <div class="insight-grid">
+      <div class="insight-card primary">
+        <div class="insight-title">🔌 行业概况</div>
+        <div class="insight-text">近一年共有 <strong>9</strong> 只半导体相关IPO，首日平均收盘收益为 <strong>+12.65%</strong>，低于市场整体平均水平（39.54%）。</div>
+      </div>
+      <div class="insight-card success">
+        <div class="insight-title">📈 头部效应显著</div>
+        <div class="insight-text">澜起科技以 <strong>+63.72%</strong> 的收盘涨幅领跑行业，兆易创新（+37.53%）和豪威集团（+16.22%）紧随其后。</div>
+      </div>
+      <div class="insight-card warning">
+        <div class="insight-title">⚖️ 收益分布</div>
+        <div class="insight-text">正收益比例为 <strong>66.7%</strong>。最高价卖出平均收益可达 <strong>+20.57%</strong>，显示行业个股在盘中往往有更佳的卖点。</div>
+      </div>
+    </div>
+    <div class="chart-grid-2">
+      <div class="chart-card">
+        <div class="chart-card-title">半导体个股收益对比</div>
+        <div class="chart-card-sub">半导体行业各IPO首日收盘收益</div>
+        <div class="chart-container" style="height:300px">
+          <canvas id="semiChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">半导体 vs 市场整体</div>
+        <div class="chart-card-sub">平均收益与正收益率对比</div>
+        <div class="chart-container" style="height:300px">
+          <canvas id="semiVsMarketChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP/WORST TABLE -->
+  <div class="section">
+    <div class="section-title">最佳与最差表现个股</div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('best')">🏆 Top 10 最佳收益</button>
+      <button class="tab-btn" onclick="switchTab('worst')">📉 Top 10 最大亏损</button>
+    </div>
+    <div id="tab-best" class="tab-content active">
+      <div class="chart-card" style="padding:0">
+        <div class="table-wrapper">
+          <table id="bestTable">
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>名称</th>
+                <th>上市日期</th>
+                <th>行业</th>
+                <th>发行价(港元)</th>
+                <th>首日收盘价</th>
+                <th>首日收益</th>
+              </tr>
+            </thead>
+            <tbody id="bestTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div id="tab-worst" class="tab-content">
+      <div class="chart-card" style="padding:0">
+        <div class="table-wrapper">
+          <table id="worstTable">
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>名称</th>
+                <th>上市日期</th>
+                <th>行业</th>
+                <th>发行价(港元)</th>
+                <th>首日收盘价</th>
+                <th>首日收益</th>
+              </tr>
+            </thead>
+            <tbody id="worstTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL DATA TABLE -->
+  <div class="section">
+    <div class="section-title">完整数据明细</div>
+    <div class="chart-card">
+      <div class="search-bar">
+        <input type="text" class="search-input" id="searchInput" placeholder="搜索股票名称或代码..." oninput="filterTable()" />
+        <select class="filter-select" id="industryFilter" onchange="filterTable()">
+          <option value="">全部行业</option>
+        </select>
+        <select class="filter-select" id="retFilter" onchange="filterTable()">
+          <option value="">全部收益</option>
+          <option value="positive">正收益</option>
+          <option value="negative">负收益</option>
+          <option value="big">翻倍(>100%)</option>
+        </select>
+        <span class="data-count" id="dataCount">共 131 条</span>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="sortTable('date')">上市日期</th>
+              <th onclick="sortTable('code')">代码</th>
+              <th onclick="sortTable('name')">名称</th>
+              <th onclick="sortTable('board')">板块</th>
+              <th onclick="sortTable('industry')">行业</th>
+              <th onclick="sortTable('issue_price')">发行价</th>
+              <th onclick="sortTable('open_ret')">开盘收益</th>
+              <th onclick="sortTable('close_ret')">收盘收益</th>
+              <th onclick="sortTable('avg_ret')">均价收益</th>
+              <th onclick="sortTable('high_ret')">最高收益</th>
+            </tr>
+          </thead>
+          <tbody id="fullTableBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <p>数据来源：同花顺iFinD &nbsp;|&nbsp; 统计区间：2025年3月10日 至 2026年2月13日 &nbsp;|&nbsp; 共131只港股IPO</p>
+  <p style="margin-top:6px">本报告仅供研究参考，不构成任何投资建议。</p>
+</div>
+
+<script>
+// ===== DATA =====
+const DATA = {
+  total_stats: {"total_count":131,"date_start":"2025-03-10","date_end":"2026-02-13","avg_close_return":39.54,"median_close_return":15.48,"avg_open_return":45.82,"avg_avg_return":42.28,"avg_high_return":61.72,"positive_rate":72.5,"zero_rate":5.3,"negative_rate":21.4,"max_return":363.75,"min_return":-49.46},
+  monthly_data: [{"month":"2025-03","count":6,"avg_close":4.42,"avg_avg":5.65,"avg_open":7.91,"positive_rate":33.3},{"month":"2025-04","count":2,"avg_close":59.08,"avg_avg":49.97,"avg_open":46.82,"positive_rate":100.0},{"month":"2025-05","count":10,"avg_close":15.13,"avg_avg":19.66,"avg_open":21.56,"positive_rate":70.0},{"month":"2025-06","count":15,"avg_close":17.19,"avg_avg":17.34,"avg_open":16.59,"positive_rate":66.7},{"month":"2025-07","count":9,"avg_close":9.26,"avg_avg":11.96,"avg_open":15.68,"positive_rate":77.8},{"month":"2025-08","count":6,"avg_close":116.0,"avg_avg":112.33,"avg_open":122.33,"positive_rate":83.3},{"month":"2025-09","count":10,"avg_close":69.12,"avg_avg":62.54,"avg_open":62.82,"positive_rate":90.0},{"month":"2025-10","count":12,"avg_close":95.22,"avg_avg":112.01,"avg_open":113.06,"positive_rate":91.7},{"month":"2025-11","count":11,"avg_close":31.73,"avg_avg":42.0,"avg_open":44.73,"positive_rate":45.5},{"month":"2025-12","count":26,"avg_close":32.33,"avg_avg":30.2,"avg_open":31.95,"positive_rate":57.7},{"month":"2026-01","count":13,"avg_close":34.11,"avg_avg":43.03,"avg_open":66.22,"positive_rate":100.0},{"month":"2026-02","count":11,"avg_close":41.48,"avg_avg":41.81,"avg_open":39.03,"positive_rate":81.8}],
+  return_distribution: [{"label":"大幅亏损(<-20%)","count":11},{"label":"小幅亏损(-20%~0%)","count":17},{"label":"持平(0%)","count":7},{"label":"小幅盈利(0%~20%)","count":33},{"label":"中等盈利(20%~50%)","count":30},{"label":"较大盈利(50%~100%)","count":11},{"label":"翻倍盈利(>100%)","count":21}],
+  industry_data: [{"industry":"数码解决方案服务","count":17,"avg_return":75.21,"median_return":33.0,"positive_rate":70.6},{"industry":"生物技术","count":14,"avg_return":61.02,"median_return":60.17,"positive_rate":71.4},{"industry":"药品","count":8,"avg_return":68.2,"median_return":25.2,"positive_rate":87.5},{"industry":"半导体","count":7,"avg_return":19.66,"median_return":16.02,"positive_rate":71.4},{"industry":"工业零件及器材","count":6,"avg_return":31.13,"median_return":1.47,"positive_rate":66.7},{"industry":"非酒精饮料","count":4,"avg_return":42.59,"median_return":41.06,"positive_rate":100.0},{"industry":"医疗及医学美容服务","count":4,"avg_return":2.4,"median_return":8.43,"positive_rate":50.0},{"industry":"能源储存装置","count":4,"avg_return":41.77,"median_return":23.86,"positive_rate":75.0},{"industry":"家庭电器","count":3,"avg_return":-5.74,"median_return":-5.4,"positive_rate":33.3},{"industry":"其他金属及矿物","count":3,"avg_return":90.24,"median_return":90.69,"positive_rate":100.0},{"industry":"广告及宣传","count":2,"avg_return":64.28,"median_return":64.28,"positive_rate":50.0},{"industry":"护肤与化妆品","count":2,"avg_return":-3.69,"median_return":-3.69,"positive_rate":0.0},{"industry":"玩具及消闲用品","count":2,"avg_return":58.62,"median_return":58.62,"positive_rate":100.0},{"industry":"线上零售商","count":2,"avg_return":63.92,"median_return":63.92,"positive_rate":100.0},{"industry":"铝","count":2,"avg_return":13.84,"median_return":13.84,"positive_rate":50.0}],
+  top10_best: [{"名称":"诺比侃","上市日期":"2025-12-23","发行价":80.0,"收盘价":371.0,"收盘涨跌幅":363.75,"行业":"数码解决方案服务"},{"名称":"金叶国际集团","上市日期":"2025-10-10","发行价":0.5,"收盘价":2.15,"收盘涨跌幅":330.0,"行业":"楼宇建造"},{"名称":"西普尼","上市日期":"2025-09-30","发行价":29.6,"收盘价":106.0,"收盘涨跌幅":258.11,"行业":"珠宝钟表"},{"名称":"海致科技集团","上市日期":"2026-02-13","发行价":27.06,"收盘价":92.6,"收盘涨跌幅":242.2,"行业":"数码解决方案服务"},{"名称":"银诺医药-B","上市日期":"2025-08-15","发行价":18.68,"收盘价":57.25,"收盘涨跌幅":206.48,"行业":"生物技术"},{"名称":"挚达科技","上市日期":"2025-10-10","发行价":66.92,"收盘价":195.5,"收盘涨跌幅":192.14,"行业":"工业零件及器材"},{"名称":"佳鑫国际资源","上市日期":"2025-08-28","发行价":10.92,"收盘价":30.34,"收盘涨跌幅":177.84,"行业":"其他金属及矿物"},{"名称":"长风药业","上市日期":"2025-10-08","发行价":14.75,"收盘价":38.5,"收盘涨跌幅":161.02,"行业":"药品"},{"名称":"轻松健康","上市日期":"2025-12-23","发行价":22.68,"收盘价":58.7,"收盘涨跌幅":158.82,"行业":"广告及宣传"},{"名称":"中慧生物-B","上市日期":"2025-08-11","发行价":12.9,"收盘价":33.28,"收盘涨跌幅":157.98,"行业":"生物技术"}],
+  top10_worst: [{"名称":"明基医院","上市日期":"2025-12-22","发行价":9.34,"收盘价":4.72,"收盘涨跌幅":-49.46,"行业":"医疗及医学美容服务"},{"名称":"翰思艾泰-B","上市日期":"2025-12-23","发行价":32.0,"收盘价":17.2,"收盘涨跌幅":-46.25,"行业":"生物技术"},{"名称":"拨康视云-B","上市日期":"2025-07-03","发行价":10.1,"收盘价":6.2,"收盘涨跌幅":-38.61,"行业":"生物技术"},{"名称":"印象大红袍","上市日期":"2025-12-22","发行价":3.6,"收盘价":2.33,"收盘涨跌幅":-35.28,"行业":"消闲及文娱设施"},{"名称":"元光科技","上市日期":"2025-06-10","发行价":9.75,"收盘价":6.8,"收盘涨跌幅":-30.26,"行业":"广告及宣传"},{"名称":"天域半导体","上市日期":"2025-12-05","发行价":58.0,"收盘价":40.5,"收盘涨跌幅":-30.17,"行业":"半导体设备与材料"},{"名称":"华芢生物-B","上市日期":"2025-12-22","发行价":38.2,"收盘价":27.0,"收盘涨跌幅":-29.32,"行业":"生物技术"},{"名称":"遇见小面","上市日期":"2025-12-05","发行价":7.04,"收盘价":5.08,"收盘涨跌幅":-27.84,"行业":"餐饮"},{"名称":"派格生物医药-B","上市日期":"2025-05-27","发行价":15.6,"收盘价":11.56,"收盘涨跌幅":-25.9,"行业":"生物技术"},{"名称":"南华期货股份","上市日期":"2025-12-22","发行价":12.0,"收盘价":9.1,"收盘涨跌幅":-24.17,"行业":"证券及经纪"}],
+  strategy_comparison: [{"strategy":"开盘卖出","mean":45.82,"median":16.84,"positive_rate":68.7},{"strategy":"均价卖出","mean":42.28,"median":21.45,"positive_rate":72.5},{"strategy":"收盘卖出","mean":39.54,"median":15.48,"positive_rate":72.5},{"strategy":"最高价卖出","mean":61.72,"median":35.3,"positive_rate":81.7}],
+  price_analysis: [{"range":"低价(<5港元)","count":9,"avg_return":49.12,"positive_rate":55.6},{"range":"中低价(5-20港元)","count":39,"avg_return":34.76,"positive_rate":66.7},{"range":"中价(20-50港元)","count":45,"avg_return":37.35,"positive_rate":75.6},{"range":"中高价(50-100港元)","count":18,"avg_return":60.19,"positive_rate":83.3},{"range":"高价(>100港元)","count":19,"avg_return":30.43,"positive_rate":78.9}]
+};
+
+// Full data will be loaded from JSON
+let ALL_DATA = [];
+let filteredData = [];
+let currentPage = 1;
+const PAGE_SIZE = 20;
+let sortKey = 'date';
+let sortDir = 'desc';
+
+// ===== CHART COLORS =====
+const COLORS = {
+  primary: '#1a56db',
+  primaryLight: '#3b82f6',
+  success: '#10b981',
+  danger: '#ef4444',
+  warning: '#f59e0b',
+  neutral: '#6b7280',
+  purple: '#8b5cf6',
+  cyan: '#06b6d4',
+};
+
+const DIST_COLORS = [
+  '#ef4444', '#f97316', '#6b7280', '#3b82f6', '#1a56db', '#10b981', '#059669'
+];
+
+// ===== CHART 1: Distribution =====
+function renderDistChart() {
+  const labels = DATA.return_distribution.map(d => d.label);
+  const counts = DATA.return_distribution.map(d => d.count);
+  const ctx = document.getElementById('distChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        data: counts,
+        backgroundColor: DIST_COLORS,
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        datalabels: {
+          anchor: 'end', align: 'top',
+          formatter: v => v + '只',
+          font: { size: 11, weight: '600' },
+          color: '#374151'
+        },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.raw}只 (${(ctx.raw/131*100).toFixed(1)}%)`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 } }, beginAtZero: true }
+      }
+    },
+    plugins: [ChartDataLabels]
+  });
+}
+
+// ===== CHART 2: Monthly Trend =====
+function renderMonthlyChart() {
+  const labels = DATA.monthly_data.map(d => d.month);
+  const avgClose = DATA.monthly_data.map(d => d.avg_close);
+  const posRate = DATA.monthly_data.map(d => d.positive_rate);
+  const ctx = document.getElementById('monthlyChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          type: 'bar',
+          label: '平均收盘收益(%)',
+          data: avgClose,
+          backgroundColor: avgClose.map(v => v >= 0 ? 'rgba(16,185,129,0.7)' : 'rgba(239,68,68,0.7)'),
+          borderRadius: 4,
+          yAxisID: 'y',
+        },
+        {
+          type: 'line',
+          label: '正收益比例(%)',
+          data: posRate,
+          borderColor: COLORS.primary,
+          backgroundColor: 'rgba(26,86,219,0.1)',
+          borderWidth: 2,
+          pointRadius: 4,
+          pointBackgroundColor: COLORS.primary,
+          fill: false,
+          yAxisID: 'y1',
+          tension: 0.3,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top', labels: { font: { size: 11 }, boxWidth: 12 } },
+        datalabels: { display: false },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+        y: {
+          position: 'left',
+          grid: { color: '#f1f5f9' },
+          ticks: { font: { size: 10 }, callback: v => v + '%' }
+        },
+        y1: {
+          position: 'right',
+          grid: { display: false },
+          ticks: { font: { size: 10 }, callback: v => v + '%' },
+          min: 0, max: 110
+        }
+      }
+    },
+    plugins: [ChartDataLabels]
+  });
+}
+
+// ===== CHART 3: Strategy =====
+function renderStrategyChart() {
+  const labels = DATA.strategy_comparison.map(d => d.strategy);
+  const means = DATA.strategy_comparison.map(d => d.mean);
+  const medians = DATA.strategy_comparison.map(d => d.median);
+  const posRates = DATA.strategy_comparison.map(d => d.positive_rate);
+  const ctx = document.getElementById('strategyChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: '平均收益(%)',
+          data: means,
+          backgroundColor: 'rgba(26,86,219,0.8)',
+          borderRadius: 6,
+          yAxisID: 'y',
+        },
+        {
+          label: '中位收益(%)',
+          data: medians,
+          backgroundColor: 'rgba(16,185,129,0.8)',
+          borderRadius: 6,
+          yAxisID: 'y',
+        },
+        {
+          type: 'line',
+          label: '正收益率(%)',
+          data: posRates,
+          borderColor: COLORS.warning,
+          backgroundColor: 'rgba(245,158,11,0.1)',
+          borderWidth: 2.5,
+          pointRadius: 5,
+          pointBackgroundColor: COLORS.warning,
+          fill: false,
+          yAxisID: 'y1',
+          tension: 0.1,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top', labels: { font: { size: 11 }, boxWidth: 12 } },
+        datalabels: { display: false },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: {
+          position: 'left',
+          grid: { color: '#f1f5f9' },
+          ticks: { font: { size: 10 }, callback: v => v + '%' }
+        },
+        y1: {
+          position: 'right',
+          grid: { display: false },
+          ticks: { font: { size: 10 }, callback: v => v + '%' },
+          min: 60, max: 90
+        }
+      }
+    },
+    plugins: [ChartDataLabels]
+  });
+}
+
+// ===== CHART 4: Monthly Count =====
+function renderMonthlyCountChart() {
+  const labels = DATA.monthly_data.map(d => d.month);
+  const counts = DATA.monthly_data.map(d => d.count);
+  const posRates = DATA.monthly_data.map(d => d.positive_rate);
+  const ctx = document.getElementById('monthlyCountChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          type: 'bar',
+          label: 'IPO数量',
+          data: counts,
+          backgroundColor: 'rgba(139,92,246,0.7)',
+          borderRadius: 4,
+          yAxisID: 'y',
+        },
+        {
+          type: 'line',
+          label: '正收益比例(%)',
+          data: posRates,
+          borderColor: COLORS.success,
+          backgroundColor: 'rgba(16,185,129,0.1)',
+          borderWidth: 2,
+          pointRadius: 4,
+          pointBackgroundColor: COLORS.success,
+          fill: false,
+          yAxisID: 'y1',
+          tension: 0.3,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top', labels: { font: { size: 11 }, boxWidth: 12 } },
+        datalabels: { display: false },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+        y: {
+          position: 'left',
+          grid: { color: '#f1f5f9' },
+          ticks: { font: { size: 10 }, stepSize: 5 }
+        },
+        y1: {
+          position: 'right',
+          grid: { display: false },
+          ticks: { font: { size: 10 }, callback: v => v + '%' },
+          min: 0, max: 110
+        }
+      }
+    },
+    plugins: [ChartDataLabels]
+  });
+}
+
+// ===== CHART 5: Industry =====
+function renderIndustryChart() {
+  const labels = DATA.industry_data.map(d => d.industry);
+  const avgReturns = DATA.industry_data.map(d => d.avg_return);
+  const posRates = DATA.industry_data.map(d => d.positive_rate);
+  const ctx = document.getElementById('industryChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: '平均收益(%)',
+          data: avgReturns,
+          backgroundColor: avgReturns.map(v => v >= 0 ? 'rgba(26,86,219,0.75)' : 'rgba(239,68,68,0.75)'),
+          borderRadius: 4,
+          yAxisID: 'y',
+        },
+        {
+          type: 'line',
+          label: '正收益率(%)',
+          data: posRates,
+          borderColor: COLORS.success,
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          pointRadius: 4,
+          pointBackgroundColor: COLORS.success,
+          fill: false,
+          yAxisID: 'y1',
+          tension: 0.2,
+        }
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top', labels: { font: { size: 11 }, boxWidth: 12 } },
+        datalabels: { display: false },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        x: {
+          position: 'top',
+          grid: { color: '#f1f5f9' },
+          ticks: { font: { size: 10 }, callback: v => v + '%' }
+        },
+        y: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y1: { display: false }
+      }
+    },
+    plugins: [ChartDataLabels]
+  });
+}
+
+// ===== CHART 6: Price Analysis =====
+function renderPriceChart() {
+  const labels = DATA.price_analysis.map(d => d.range);
+  const avgReturns = DATA.price_analysis.map(d => d.avg_return);
+  const posRates = DATA.price_analysis.map(d => d.positive_rate);
+  const counts = DATA.price_analysis.map(d => d.count);
+  const ctx = document.getElementById('priceChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: '平均收益(%)',
+          data: avgReturns,
+          backgroundColor: [
+            'rgba(6,182,212,0.8)',
+            'rgba(59,130,246,0.8)',
+            'rgba(26,86,219,0.8)',
+            'rgba(16,185,129,0.8)',
+            'rgba(139,92,246,0.8)',
+          ],
+          borderRadius: 6,
+          yAxisID: 'y',
+        },
+        {
+          type: 'line',
+          label: '正收益率(%)',
+          data: posRates,
+          borderColor: COLORS.warning,
+          backgroundColor: 'transparent',
+          borderWidth: 2.5,
+          pointRadius: 6,
+          pointBackgroundColor: COLORS.warning,
+          fill: false,
+          yAxisID: 'y1',
+          tension: 0.2,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top', labels: { font: { size: 11 }, boxWidth: 12 } },
+        datalabels: {
+          display: true,
+          anchor: 'end', align: 'top',
+          formatter: (v, ctx) => {
+            if (ctx.datasetIndex === 0) return v.toFixed(1) + '%';
+            return null;
+          },
+          font: { size: 10, weight: '600' },
+          color: '#374151'
+        },
+        tooltip: {
+          callbacks: {
+            afterLabel: (ctx) => {
+              const i = ctx.dataIndex;
+              return `IPO数量: ${counts[i]}只`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: {
+          position: 'left',
+          grid: { color: '#f1f5f9' },
+          ticks: { font: { size: 10 }, callback: v => v + '%' }
+        },
+        y1: {
+          position: 'right',
+          grid: { display: false },
+          ticks: { font: { size: 10 }, callback: v => v + '%' },
+          min: 40, max: 100
+        }
+      }
+    },
+    plugins: [ChartDataLabels]
+  });
+}
+
+// ===== TABLES =====
+function renderRetBadge(v) {
+  if (v === null || v === undefined) return '-';
+  const cls = v > 0 ? 'ret-positive' : v < 0 ? 'ret-negative' : 'ret-zero';
+  const sign = v > 0 ? '+' : '';
+  return `<span class="${cls}">${sign}${v.toFixed(2)}%</span>`;
+}
+
+function renderTopTables() {
+  const bestBody = document.getElementById('bestTableBody');
+  bestBody.innerHTML = DATA.top10_best.map((d, i) => `
+    <tr>
+      <td><strong>#${i+1}</strong></td>
+      <td><strong>${d['名称']}</strong></td>
+      <td>${d['上市日期']}</td>
+      <td><span class="badge badge-neutral">${d['行业']}</span></td>
+      <td>${d['发行价'].toFixed(2)}</td>
+      <td>${d['收盘价'].toFixed(2)}</td>
+      <td>${renderRetBadge(d['收盘涨跌幅'])}</td>
+    </tr>
+  `).join('');
+
+  const worstBody = document.getElementById('worstTableBody');
+  worstBody.innerHTML = DATA.top10_worst.map((d, i) => `
+    <tr>
+      <td><strong>#${i+1}</strong></td>
+      <td><strong>${d['名称']}</strong></td>
+      <td>${d['上市日期']}</td>
+      <td><span class="badge badge-neutral">${d['行业']}</span></td>
+      <td>${d['发行价'].toFixed(2)}</td>
+      <td>${d['收盘价'].toFixed(2)}</td>
+      <td>${renderRetBadge(d['收盘涨跌幅'])}</td>
+    </tr>
+  `).join('');
+}
+
+// ===== FULL TABLE =====
+function initFullTable() {
+  // Populate industry filter
+  const industries = [...new Set(ALL_DATA.map(d => d.industry))].sort();
+  const sel = document.getElementById('industryFilter');
+  industries.forEach(ind => {
+    const opt = document.createElement('option');
+    opt.value = ind;
+    opt.textContent = ind;
+    sel.appendChild(opt);
+  });
+  filteredData = [...ALL_DATA];
+  renderFullTable();
+}
+
+function filterTable() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const industry = document.getElementById('industryFilter').value;
+  const retFilter = document.getElementById('retFilter').value;
+
+  filteredData = ALL_DATA.filter(d => {
+    const matchSearch = !search || d.name.toLowerCase().includes(search) || d.code.toLowerCase().includes(search);
+    const matchIndustry = !industry || d.industry === industry;
+    let matchRet = true;
+    if (retFilter === 'positive') matchRet = d.close_ret > 0;
+    else if (retFilter === 'negative') matchRet = d.close_ret < 0;
+    else if (retFilter === 'big') matchRet = d.close_ret >= 100;
+    return matchSearch && matchIndustry && matchRet;
+  });
+
+  currentPage = 1;
+  document.getElementById('dataCount').textContent = `共 ${filteredData.length} 条`;
+  renderFullTable();
+}
+
+function sortTable(key) {
+  if (sortKey === key) {
+    sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortKey = key;
+    sortDir = 'desc';
+  }
+  // Update header classes
+  document.querySelectorAll('#fullTableBody').forEach(() => {});
+  const ths = document.querySelectorAll('table:last-of-type thead th');
+  ths.forEach(th => { th.classList.remove('sorted-asc', 'sorted-desc'); });
+  const keyMap = { date: 0, code: 1, name: 2, board: 3, industry: 4, issue_price: 5, open_ret: 6, close_ret: 7, avg_ret: 8, high_ret: 9 };
+  if (keyMap[key] !== undefined) {
+    ths[keyMap[key]].classList.add(sortDir === 'asc' ? 'sorted-asc' : 'sorted-desc');
+  }
+  filteredData.sort((a, b) => {
+    let va = a[key], vb = b[key];
+    if (typeof va === 'string') va = va.toLowerCase();
+    if (typeof vb === 'string') vb = vb.toLowerCase();
+    if (va === null) return 1;
+    if (vb === null) return -1;
+    if (sortDir === 'asc') return va > vb ? 1 : -1;
+    return va < vb ? 1 : -1;
+  });
+  renderFullTable();
+}
+
+function renderFullTable() {
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const end = start + PAGE_SIZE;
+  const pageData = filteredData.slice(start, end);
+
+  const tbody = document.getElementById('fullTableBody');
+  tbody.innerHTML = pageData.map(d => `
+    <tr>
+      <td>${d.date}</td>
+      <td style="font-family:monospace;font-size:12px">${d.code}</td>
+      <td><strong>${d.name}</strong></td>
+      <td><span class="badge ${d.board === '主板' ? 'badge-success' : 'badge-neutral'}">${d.board}</span></td>
+      <td><span class="badge badge-neutral" style="font-size:10px">${d.industry}</span></td>
+      <td>${d.issue_price !== null ? d.issue_price.toFixed(2) : '-'}</td>
+      <td>${renderRetBadge(d.open_ret)}</td>
+      <td>${renderRetBadge(d.close_ret)}</td>
+      <td>${renderRetBadge(d.avg_ret)}</td>
+      <td>${renderRetBadge(d.high_ret)}</td>
+    </tr>
+  `).join('');
+
+  renderPagination();
+}
+
+function renderPagination() {
+  const totalPages = Math.ceil(filteredData.length / PAGE_SIZE);
+  const pag = document.getElementById('pagination');
+  let html = '';
+  html += `<button class="page-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>`;
+  for (let i = 1; i <= totalPages; i++) {
+    if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 2) {
+      html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+    } else if (Math.abs(i - currentPage) === 3) {
+      html += `<span style="padding:6px 4px;color:#94a3b8">…</span>`;
+    }
+  }
+  html += `<button class="page-btn" onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>›</button>`;
+  pag.innerHTML = html;
+}
+
+function goPage(p) {
+  const totalPages = Math.ceil(filteredData.length / PAGE_SIZE);
+  if (p < 1 || p > totalPages) return;
+  currentPage = p;
+  renderFullTable();
+}
+
+// ===== TABS =====
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ===== LOAD FULL DATA =====
+async function loadFullData() {
+  try {
+    const resp = await fetch('data.json');
+    const json = await resp.json();
+    ALL_DATA = json.all_data || [];
+  } catch(e) {
+    // Fallback: use embedded minimal data
+    ALL_DATA = [];
+  }
+  initFullTable();
+}
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', () => {
+  renderDistChart();
+  renderMonthlyChart();
+  renderStrategyChart();
+  renderMonthlyCountChart();
+  renderIndustryChart();
+  renderPriceChart();
+  renderTopTables();
+  renderSemiCharts();
+  loadFullData();
+});
+
+// ===== SEMI SPECIAL CHARTS =====
+const SEMI_DATA = {
+  "count": 9,
+  "avg_close_ret": 12.65,
+  "avg_open_ret": 13.05,
+  "avg_high_ret": 20.57,
+  "positive_rate": 66.7,
+  "details": [
+    {"name": "澜起科技", "close_ret": 63.72},
+    {"name": "兆易创新", "close_ret": 37.53},
+    {"name": "豪威集团", "close_ret": 16.22},
+    {"name": "FORTIOR", "close_ret": 16.02},
+    {"name": "天数智芯", "close_ret": 8.44},
+    {"name": "天岳先进", "close_ret": 6.4},
+    {"name": "爱芯元智", "close_ret": 0.0},
+    {"name": "纳芯微", "close_ret": -4.31},
+    {"name": "天域半导体", "close_ret": -30.17}
+  ]
+};
+
+function renderSemiCharts() {
+  // 1. Semi Stock Comparison
+  const ctx1 = document.getElementById('semiChart').getContext('2d');
+  new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: SEMI_DATA.details.map(d => d.name),
+      datasets: [{
+        label: '收盘收益(%)',
+        data: SEMI_DATA.details.map(d => d.close_ret),
+        backgroundColor: SEMI_DATA.details.map(d => d.close_ret >= 0 ? 'rgba(26,86,219,0.8)' : 'rgba(239,68,68,0.8)'),
+        borderRadius: 4
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        datalabels: {
+          anchor: 'end', align: 'right',
+          formatter: v => v.toFixed(1) + '%',
+          font: { size: 10, weight: '600' }
+        }
+      },
+      scales: {
+        x: { ticks: { font: { size: 10 } } },
+        y: { ticks: { font: { size: 11 } } }
+      }
+    },
+    plugins: [ChartDataLabels]
+  });
+
+  // 2. Semi vs Market
+  const ctx2 = document.getElementById('semiVsMarketChart').getContext('2d');
+  new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: ['平均收益(%)', '正收益率(%)'],
+      datasets: [
+        {
+          label: '半导体行业',
+          data: [SEMI_DATA.avg_close_ret, SEMI_DATA.positive_rate],
+          backgroundColor: 'rgba(26,86,219,0.8)',
+          borderRadius: 4
+        },
+        {
+          label: '全市场平均',
+          data: [DATA.total_stats.avg_close_return, DATA.total_stats.positive_rate],
+          backgroundColor: 'rgba(107,114,128,0.5)',
+          borderRadius: 4
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top', labels: { font: { size: 11 } } },
+        datalabels: {
+          anchor: 'end', align: 'top',
+          formatter: v => v.toFixed(1) + '%',
+          font: { size: 10, weight: '600' }
+        }
+      },
+      scales: {
+        y: { beginAtZero: true, ticks: { font: { size: 10 } } }
+      }
+    },
+    plugins: [ChartDataLabels]
+  });
+}
+</script>
+</body>
+</html>

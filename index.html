@@ -603,6 +603,41 @@
     </div>
   </div>
 
+  <!-- RECENT 3 MONTHS SECTION -->
+  <div class="section">
+    <div class="section-title">近三个月专项统计 (2025-12 ~ 2026-02)</div>
+    <div class="insight-grid">
+      <div class="insight-card primary">
+        <div class="insight-title">📊 样本规模</div>
+        <div class="insight-text">近三个月共有 <strong>50</strong> 只新股上市，占全年样本的 <strong>37.6%</strong>，市场发行节奏明显加快。</div>
+      </div>
+      <div class="insight-card success">
+        <div class="insight-title">📈 收益表现</div>
+        <div class="insight-text">首日平均收盘收益为 <strong>+34.81%</strong>，虽略低于全年均值（+39.54%），但正收益比例达 <strong>74.0%</strong>，市场承接力稳健。</div>
+      </div>
+      <div class="insight-card warning">
+        <div class="insight-title">💰 最高价机会</div>
+        <div class="insight-text">平均最高价收益可达 <strong>+60.22%</strong>，显示近期新股在盘中存在显著的溢价空间，灵活退出策略仍是获利关键。</div>
+      </div>
+    </div>
+    <div class="chart-grid-2">
+      <div class="chart-card">
+        <div class="chart-card-title">近三月 vs 全年对比</div>
+        <div class="chart-card-sub">平均收益与正收益率对比分析</div>
+        <div class="chart-container" style="height:300px">
+          <canvas id="recentVsMarketChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">近三月收益分布</div>
+        <div class="chart-card-sub">50只新股的首日收盘收益分布情况</div>
+        <div class="chart-container" style="height:300px">
+          <canvas id="recentDistChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TOP/WORST TABLE -->
   <div class="section">
     <div class="section-title">最佳与最差表现个股</div>
@@ -1283,6 +1318,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderPriceChart();
   renderTopTables();
   renderSemiCharts();
+  renderRecentCharts();
   loadFullData();
 });
 
@@ -1305,6 +1341,87 @@ const SEMI_DATA = {
     {"name": "天域半导体", "close_ret": -30.17}
   ]
 };
+
+// ===== RECENT 3 MONTHS CHARTS =====
+function renderRecentCharts() {
+  // 1. Recent vs Market
+  const ctx1 = document.getElementById('recentVsMarketChart').getContext('2d');
+  new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: ['平均收益(%)', '正收益率(%)'],
+      datasets: [
+        {
+          label: '近三月 (2025-12~2026-02)',
+          data: [34.81, 74.0],
+          backgroundColor: 'rgba(16,185,129,0.8)',
+          borderRadius: 4
+        },
+        {
+          label: '全年平均',
+          data: [39.54, 71.4],
+          backgroundColor: 'rgba(26,86,219,0.8)',
+          borderRadius: 4
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top', labels: { font: { size: 11 } } },
+        datalabels: {
+          anchor: 'end', align: 'top',
+          formatter: v => v.toFixed(1) + '%',
+          font: { size: 10, weight: '600' }
+        }
+      },
+      scales: {
+        y: { beginAtZero: true, ticks: { font: { size: 10 } } }
+      }
+    },
+    plugins: [ChartDataLabels]
+  });
+
+  // 2. Recent Distribution
+  const ctx2 = document.getElementById('recentDistChart').getContext('2d');
+  new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: ['超-50%', '-50~-20%', '-20~0%', '0~20%', '20~50%', '50~100%', '>100%'],
+      datasets: [{
+        label: '新股数量',
+        data: [0, 1, 12, 13, 16, 6, 2],
+        backgroundColor: [
+          'rgba(239,68,68,0.8)',
+          'rgba(249,115,22,0.8)',
+          'rgba(250,204,21,0.8)',
+          'rgba(34,197,94,0.8)',
+          'rgba(59,130,246,0.8)',
+          'rgba(139,92,246,0.8)',
+          'rgba(168,85,247,0.8)'
+        ],
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        datalabels: {
+          anchor: 'end', align: 'top',
+          formatter: v => v,
+          font: { size: 11, weight: '600' }
+        }
+      },
+      scales: {
+        y: { beginAtZero: true, ticks: { font: { size: 10 } } }
+      }
+    },
+    plugins: [ChartDataLabels]
+  });
+}
 
 function renderSemiCharts() {
   // 1. Semi Stock Comparison
